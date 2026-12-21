@@ -1,7 +1,11 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const packageJson = require("../package.json");
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Option, Some } from "fp-sdk";
+import type {
+    ExtensionAPI,
+    ProviderModelConfig,
+} from "@earendil-works/pi-coding-agent";
 import {
     fetchPpqModels,
     providerName as ppqProviderName,
@@ -41,35 +45,65 @@ export class Logger {
     }
 }
 
-async function setupPpqProvider(pi: ExtensionAPI) {
-    const logger = new Logger();
-    const models = await fetchPpqModels(logger);
-    registerPpqProvider(pi, models, logger);
-    logger.flush();
-    return models.length > 0;
+type ModelCatalogs = [
+    ppq: Array<ProviderModelConfig>,
+    nanoGpt: Array<ProviderModelConfig>
+];
+
+function discoverModels(
+    ppqLog: Logger,
+    nanoGptLog: Logger
+): Promise<ModelCatalogs> {
+    return Promise.all([
+        fetchPpqModels(ppqLog),
+        fetchNanoGptModels(nanoGptLog),
+    ]);
 }
 
-async function setupNanoGptProvider(pi: ExtensionAPI) {
-    const logger = new Logger();
-    const models = await fetchNanoGptModels(logger);
-    registerNanoGptProvider(pi, models, logger);
-    logger.flush();
-    return models.length > 0;
+// Symbol.for returns the same symbol for the same string, unlike Symbol(),
+// which creates a new one each time. When /resume reloads this module, it can
+// therefore find the original cache entry on Node's process object.
+// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/for
+const catalogKey = Symbol.for(`${packageJson.name}.modelCatalogs`);
+
+// `declare global` tells TypeScript that Node's process object can have this
+// extra property. It emits no JavaScript: assigning to process[catalogKey]
+// below is what actually creates the cache entry.
+// https://www.typescriptlang.org/docs/handbook/declaration-merging.html#global-augmentation
+declare global {
+    namespace NodeJS {
+        interface Process {
+            [catalogKey]?: Promise<ModelCatalogs>;
+        }
+    }
 }
 
 export default async function (pi: ExtensionAPI) {
-    console.log(
-        `${packageJson.name} v${packageJson.version} initializing...\r\n`
-    );
-
-    const [ppqLoaded, nanoGptLoaded] = await Promise.all([
-        setupPpqProvider(pi),
-        setupNanoGptProvider(pi),
-    ]);
-
-    if (ppqLoaded && nanoGptLoaded) {
+    const ppqLog = new Logger();
+    const nanoGptLog = new Logger();
+    const cachedCatalogs = Option.ofObj(process[catalogKey]);
+    let catalogs: Promise<ModelCatalogs>;
+    if (cachedCatalogs instanceof Some) {
+        catalogs = cachedCatalogs.value;
+    } else {
         console.log(
-            `Successfully loaded models for both providers ${nanoGptProviderName} & ${ppqProviderName} in parallel`
+            `${packageJson.name} v${packageJson.version} initializing...\r\n`
         );
+        catalogs = discoverModels(ppqLog, nanoGptLog);
+        process[catalogKey] = catalogs;
+    }
+
+    const [ppqModels, nanoGptModels] = await catalogs;
+    registerPpqProvider(pi, ppqModels, ppqLog);
+    registerNanoGptProvider(pi, nanoGptModels, nanoGptLog);
+
+    if (!(cachedCatalogs instanceof Some)) {
+        ppqLog.flush();
+        nanoGptLog.flush();
+        if (ppqModels.length > 0 && nanoGptModels.length > 0) {
+            console.log(
+                `Successfully loaded models for both providers ${nanoGptProviderName} & ${ppqProviderName} in parallel`
+            );
+        }
     }
 }
