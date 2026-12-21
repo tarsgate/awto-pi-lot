@@ -46,6 +46,7 @@ async function setupPpqProvider(pi: ExtensionAPI) {
     const models = await fetchPpqModels(logger);
     registerPpqProvider(pi, models, logger);
     logger.flush();
+    return models.length > 0;
 }
 
 async function setupNanoGptProvider(pi: ExtensionAPI) {
@@ -53,6 +54,7 @@ async function setupNanoGptProvider(pi: ExtensionAPI) {
     const models = await fetchNanoGptModels(logger);
     registerNanoGptProvider(pi, models, logger);
     logger.flush();
+    return models.length > 0;
 }
 
 export default async function (pi: ExtensionAPI) {
@@ -60,11 +62,14 @@ export default async function (pi: ExtensionAPI) {
         `${packageJson.name} v${packageJson.version} initializing...\r\n`
     );
 
-    await Promise.all([setupPpqProvider(pi), setupNanoGptProvider(pi)]);
+    const [ppqLoaded, nanoGptLoaded] = await Promise.all([
+        setupPpqProvider(pi),
+        setupNanoGptProvider(pi),
+    ]);
 
-    console.log(
-        `Successfully loaded models for both providers ${nanoGptProviderName} & ${ppqProviderName} in parallel`
-    );
-
-    return;
+    if (ppqLoaded && nanoGptLoaded) {
+        console.log(
+            `Successfully loaded models for both providers ${nanoGptProviderName} & ${ppqProviderName} in parallel`
+        );
+    }
 }
