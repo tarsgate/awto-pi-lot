@@ -63,14 +63,21 @@ function discoverModels(
 // /resume can re-evaluate this module. Share discovery across runtimes, but
 // register the models with each runtime's own ExtensionAPI.
 const catalogKey = Symbol.for(`${packageJson.name}.modelCatalogs`);
-const processCache = globalThis as typeof globalThis & {
-    [catalogKey]?: Promise<ModelCatalogs>;
-};
+
+// Node's process object survives /resume. Tell TypeScript about the optional
+// cache entry this extension stores there; nothing is created by this declaration.
+declare global {
+    namespace NodeJS {
+        interface Process {
+            [catalogKey]?: Promise<ModelCatalogs>;
+        }
+    }
+}
 
 export default async function (pi: ExtensionAPI) {
     const ppqLog = new Logger();
     const nanoGptLog = new Logger();
-    const cachedCatalogs = Option.ofObj(processCache[catalogKey]);
+    const cachedCatalogs = Option.ofObj(process[catalogKey]);
     let catalogs: Promise<ModelCatalogs>;
     if (cachedCatalogs instanceof Some) {
         catalogs = cachedCatalogs.value;
@@ -79,7 +86,7 @@ export default async function (pi: ExtensionAPI) {
             `${packageJson.name} v${packageJson.version} initializing...\r\n`
         );
         catalogs = discoverModels(ppqLog, nanoGptLog);
-        processCache[catalogKey] = catalogs;
+        process[catalogKey] = catalogs;
     }
 
     const [ppqModels, nanoGptModels] = await catalogs;
