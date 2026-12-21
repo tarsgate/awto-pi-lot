@@ -2,7 +2,10 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const packageJson = require("../package.json");
 import { Option, Some } from "fp-sdk";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type {
+    ExtensionAPI,
+    ProviderModelConfig,
+} from "@earendil-works/pi-coding-agent";
 import {
     fetchPpqModels,
     providerName as ppqProviderName,
@@ -42,7 +45,15 @@ export class Logger {
     }
 }
 
-function discoverModels(ppqLog: Logger, nanoGptLog: Logger) {
+type ModelCatalogs = [
+    ppq: Array<ProviderModelConfig>,
+    nanoGpt: Array<ProviderModelConfig>
+];
+
+function discoverModels(
+    ppqLog: Logger,
+    nanoGptLog: Logger
+): Promise<ModelCatalogs> {
     return Promise.all([
         fetchPpqModels(ppqLog),
         fetchNanoGptModels(nanoGptLog),
@@ -53,14 +64,14 @@ function discoverModels(ppqLog: Logger, nanoGptLog: Logger) {
 // register the models with each runtime's own ExtensionAPI.
 const catalogKey = Symbol.for(`${packageJson.name}.modelCatalogs`);
 const processCache = globalThis as typeof globalThis & {
-    [catalogKey]?: ReturnType<typeof discoverModels>;
+    [catalogKey]?: Promise<ModelCatalogs>;
 };
 
 export default async function (pi: ExtensionAPI) {
     const ppqLog = new Logger();
     const nanoGptLog = new Logger();
     const cachedCatalogs = Option.ofObj(processCache[catalogKey]);
-    let catalogs: ReturnType<typeof discoverModels>;
+    let catalogs: Promise<ModelCatalogs>;
     if (cachedCatalogs instanceof Some) {
         catalogs = cachedCatalogs.value;
     } else {
