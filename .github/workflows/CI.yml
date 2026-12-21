@@ -108,7 +108,8 @@ jobs:
         run: |
           # retry a few times because fetching models from the providers can fail
           # intermittently (e.g. ECONNRESET)
-          for attempt in 1 2 3; do
+          max_attempts=3
+          for attempt in $(seq 1 "$max_attempts"); do
             echo "=== Attempt $attempt ==="
 
             # tee makes exitCode not propagate (which is what we want because even if
@@ -126,5 +127,5 @@ jobs:
             sleep 5
           done
 
-          echo "ERROR: extension loading failed after 3 attempts" >&2
+          echo "ERROR: extension loading failed after $max_attempts attempts" >&2
           exit 1
