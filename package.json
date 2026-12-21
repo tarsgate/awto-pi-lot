@@ -1,6 +1,6 @@
 {
 	"name": "pi-as-you-go",
-	"version": "3.3.0",
+	"version": "0.3.0",
 	"type": "module",
 	"description": "pi-coding-agent extension that adds support for PPQ.ai & Nano-GPT.com providers along with their auto models",
 	"pi": {
@@ -33,6 +33,8 @@
 		"auto-model",
 		"accountless",
 		"pay-as-you-go",
+		"PAYG",
+		"awto-pi-lot",
 		"autoclaw",
 		"bitcoin",
 		"lightning"
