@@ -9,7 +9,7 @@ import { discoverAndLoadExtensions } from "@earendil-works/pi-coding-agent";
 const entry = fileURLToPath(new URL("../index.ts", import.meta.url));
 
 test("a replacement extension runtime registers startup models without fetching or logging", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "awto-pi-lot-"));
+  const dir = await mkdtemp(join(tmpdir(), "pi-as-you-go-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   process.env.NANOGPT_API_KEY = "test"; // Do not read the user's auth.json.
   const requests = t.mock.method(globalThis, "fetch", async (input: Parameters<typeof fetch>[0]) => {

@@ -1,5 +1,5 @@
 {
-	"name": "awto-pi-lot",
+	"name": "pi-as-you-go",
 	"version": "3.3.0",
 	"type": "module",
 	"description": "pi-coding-agent extension that adds support for PPQ.ai & Nano-GPT.com providers along with their auto models",
@@ -38,13 +38,13 @@
 		"lightning"
 	],
 	"license": "MIT",
-	"homepage": "https://github.com/tarsgate/awto-pi-lot#readme",
+	"homepage": "https://github.com/tarsgate/pi-as-you-go#readme",
 	"bugs": {
-		"url": "https://github.com/tarsgate/awto-pi-lot/issues"
+		"url": "https://github.com/tarsgate/pi-as-you-go/issues"
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/tarsgate/awto-pi-lot.git"
+		"url": "git+https://github.com/tarsgate/pi-as-you-go.git"
 	},
 	"dependencies": {
 		"fp-sdk": "0.5.0"

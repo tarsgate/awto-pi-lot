@@ -68,11 +68,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Publish awto-pi-lot to npm
-        run: |
-          # undo release mistake
-          npm unpublish awto-pi-lot@2.74.0
-
-          npm publish --provenance --access public
+      - name: Publish to npm
+        run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
