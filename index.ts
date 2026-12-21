@@ -1,1 +1,1 @@
-export { default } from "./src/awto-pi-lot.ts";
+export { default } from "./src/main.ts";

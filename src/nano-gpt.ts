@@ -8,7 +8,7 @@ import {
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { Empty, Some, Nothing, Option } from "fp-sdk";
-import type { Logger } from "./awto-pi-lot.js";
+import type { Logger } from "./main.js";
 
 interface NanoGptPricing {
     prompt: number;
