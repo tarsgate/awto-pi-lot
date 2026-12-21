@@ -41,35 +41,42 @@ export class Logger {
     }
 }
 
-async function setupPpqProvider(pi: ExtensionAPI) {
-    const logger = new Logger();
-    const models = await fetchPpqModels(logger);
-    registerPpqProvider(pi, models, logger);
-    logger.flush();
-    return models.length > 0;
+function discoverModels(ppqLog: Logger, nanoGptLog: Logger) {
+    return Promise.all([
+        fetchPpqModels(ppqLog),
+        fetchNanoGptModels(nanoGptLog),
+    ]);
 }
 
-async function setupNanoGptProvider(pi: ExtensionAPI) {
-    const logger = new Logger();
-    const models = await fetchNanoGptModels(logger);
-    registerNanoGptProvider(pi, models, logger);
-    logger.flush();
-    return models.length > 0;
-}
+// /resume can re-evaluate this module. Share discovery across runtimes, but
+// register the models with each runtime's own ExtensionAPI.
+const catalogKey = Symbol.for(`${packageJson.name}.modelCatalogs`);
+const processCache = globalThis as typeof globalThis & {
+    [catalogKey]?: ReturnType<typeof discoverModels>;
+};
 
 export default async function (pi: ExtensionAPI) {
-    console.log(
-        `${packageJson.name} v${packageJson.version} initializing...\r\n`
-    );
-
-    const [ppqLoaded, nanoGptLoaded] = await Promise.all([
-        setupPpqProvider(pi),
-        setupNanoGptProvider(pi),
-    ]);
-
-    if (ppqLoaded && nanoGptLoaded) {
+    const ppqLog = new Logger();
+    const nanoGptLog = new Logger();
+    const firstLoad = !processCache[catalogKey];
+    if (firstLoad) {
         console.log(
-            `Successfully loaded models for both providers ${nanoGptProviderName} & ${ppqProviderName} in parallel`
+            `${packageJson.name} v${packageJson.version} initializing...\r\n`
         );
+    }
+
+    processCache[catalogKey] ??= discoverModels(ppqLog, nanoGptLog);
+    const [ppqModels, nanoGptModels] = await processCache[catalogKey];
+    registerPpqProvider(pi, ppqModels, ppqLog);
+    registerNanoGptProvider(pi, nanoGptModels, nanoGptLog);
+
+    if (firstLoad) {
+        ppqLog.flush();
+        nanoGptLog.flush();
+        if (ppqModels.length > 0 && nanoGptModels.length > 0) {
+            console.log(
+                `Successfully loaded models for both providers ${nanoGptProviderName} & ${ppqProviderName} in parallel`
+            );
+        }
     }
 }
