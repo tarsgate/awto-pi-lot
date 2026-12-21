@@ -18,6 +18,14 @@ jobs:
   build-check:
     runs-on: ubuntu-latest
     steps:
+      - name: Reject v-prefixed tags
+        if: github.ref_type == 'tag'
+        run: |
+          if [[ "$GITHUB_REF_NAME" == v* ]]; then
+            echo "::error::Use the package version without a leading 'v' for release tags."
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@v4
 

@@ -54,7 +54,7 @@ Using env vars (PPQ_API_KEY, NANOGPT_API_KEY) is also supported but not recommen
 
 ## History
 
-A previous name of this extension was `awto-pi-lot` because at first it only included support for PPQ provider and its most important virtual model "AutoClaw".
+A previous name of this extension was `awto-pi-lot` because at first it only included support for PPQ provider and its most important virtual model "AutoClaw". The old tags for this old package name are prefixed with `v2.` or `v3.`, while new tags for `pi-as-you-go` NPM package don't have a `v` anymore and start from `0.x`.
 
 This repo used to be a fork of 'pi-mono' before becoming just a custom-provider extension (that's why there's so many people listed as Contributors on the right side of GitHub's UI). In order to retrieve the history of that old effort, check out tag `v0.60.0` (commit b0026866bf3459e06afb244f8b4334bc3782f7b0) and apply the patches in folder `patches/old/` on top of it.
 
