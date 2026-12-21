@@ -60,12 +60,16 @@ function discoverModels(
     ]);
 }
 
-// /resume can re-evaluate this module. Share discovery across runtimes, but
-// register the models with each runtime's own ExtensionAPI.
+// Symbol.for returns the same symbol for the same string, unlike Symbol(),
+// which creates a new one each time. When /resume reloads this module, it can
+// therefore find the original cache entry on Node's process object.
+// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/for
 const catalogKey = Symbol.for(`${packageJson.name}.modelCatalogs`);
 
-// Node's process object survives /resume. Tell TypeScript about the optional
-// cache entry this extension stores there; nothing is created by this declaration.
+// `declare global` tells TypeScript that Node's process object can have this
+// extra property. It emits no JavaScript: assigning to process[catalogKey]
+// below is what actually creates the cache entry.
+// https://www.typescriptlang.org/docs/handbook/declaration-merging.html#global-augmentation
 declare global {
     namespace NodeJS {
         interface Process {
