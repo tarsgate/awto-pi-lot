@@ -16,6 +16,7 @@ jobs:
     env:
       TAG_VERSION: ${{ github.event.workflow_run.head_branch }}
 
+    environment: npmjs.com
     runs-on: ubuntu-latest
 
     permissions:
