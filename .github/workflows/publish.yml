@@ -5,13 +5,16 @@ on:
     workflows: [CI]
     types: [completed]
 
+    # workflow_run exposes the tag name as head_branch
+    branches: ['[0-9]*']
+
 jobs:
   bin-publish:
 
     # can't use github.ref because of this bug: https://github.com/orgs/community/discussions/27124
-    if: ${{ github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v') }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
     env:
-      HEAD_TAG: ${{ github.event.workflow_run.head_branch }}
+      TAG_VERSION: ${{ github.event.workflow_run.head_branch }}
 
     runs-on: ubuntu-latest
 
@@ -22,15 +25,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG_VERSION }}
 
       - name: Load variables from .env file
         run: cat .env >> $GITHUB_ENV
 
       - name: Verify version matches tag
         run: |
-          # Extract tag version (remove 'v' prefix if present)
-          TAG_VERSION="${HEAD_TAG#v}"
-
           # Get version from package.json
           PKG_VERSION=$(node -p "require('./package.json').version")
 
@@ -57,10 +59,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
 
-      - name: Check NPM version
-        run: npm --version
+      - name: Install npm with trusted publishing support
+        run: npm install --global npm@11.5.1
 
       - name: Install dependencies
         run: npm install
@@ -68,11 +69,5 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Publish awto-pi-lot to npm
-        run: |
-          # undo release mistake
-          npm unpublish awto-pi-lot@2.74.0
-
-          npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish to npm
+        run: npm publish --provenance --access public
